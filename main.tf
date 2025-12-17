@@ -128,7 +128,7 @@ module "ec2_web" {
   }
 
   # User data for Nginx installation
-  user_data = base64encode(local.user_data_script)
+  user_data_base64 = base64encode(local.user_data_script)
 
   # Monitoring configuration
   monitoring = var.enable_detailed_monitoring
@@ -193,6 +193,7 @@ module "alb" {
       port                 = 80
       target_type          = "instance"
       deregistration_delay = var.deregistration_delay
+      create_attachment    = false # Disable internal attachments, use additional_target_group_attachments instead
 
       health_check = {
         enabled             = true
@@ -204,18 +205,20 @@ module "alb" {
         protocol            = "HTTP"
         matcher             = "200"
       }
+    }
+  }
 
-      # Target attachments
-      targets = {
-        az1 = {
-          target_id = module.ec2_web["az1"].id
-          port      = 80
-        }
-        az2 = {
-          target_id = module.ec2_web["az2"].id
-          port      = 80
-        }
-      }
+  # Target group attachments (separate from target_groups definition)
+  additional_target_group_attachments = {
+    az1 = {
+      target_group_key = "web"
+      target_id        = module.ec2_web["az1"].id
+      port             = 80
+    }
+    az2 = {
+      target_group_key = "web"
+      target_id        = module.ec2_web["az2"].id
+      port             = 80
     }
   }
 
