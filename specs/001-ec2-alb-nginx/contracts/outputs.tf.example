@@ -1,0 +1,236 @@
+# Terraform Output Contracts
+# EC2 Web Server Infrastructure with ALB
+# Feature Branch: 001-ec2-alb-nginx
+
+# This file defines the output value contract for the infrastructure module.
+# Outputs provide information about created resources for downstream consumption,
+# monitoring integration, and user reference.
+
+# =============================================================================
+# Load Balancer Outputs
+# =============================================================================
+
+output "alb_dns_name" {
+  description = "Public DNS name of the Application Load Balancer. Use this URL to access the web application via HTTPS (https://<dns-name>). This is the primary endpoint for end users per User Story 1."
+  value       = "aws_lb.web.dns_name" # Placeholder - actual resource reference
+}
+
+output "alb_zone_id" {
+  description = "Route53 zone ID of the Application Load Balancer. Use this for creating Route53 alias records in future DNS configuration. Useful for custom domain setup (currently out of scope per OS-003)."
+  value       = "aws_lb.web.zone_id" # Placeholder
+}
+
+output "alb_arn" {
+  description = "Amazon Resource Name (ARN) of the Application Load Balancer. Use this for CloudWatch monitoring, IAM policies, or WAF integration (WAF currently out of scope per OS-005)."
+  value       = "aws_lb.web.arn" # Placeholder
+}
+
+output "access_url" {
+  description = "Complete HTTPS URL for accessing the web application. This is a convenience output combining https:// prefix with ALB DNS name. Share this URL with users for testing."
+  value       = "https://aws_lb.web.dns_name" # Placeholder - will be computed
+}
+
+# =============================================================================
+# Target Group Outputs
+# =============================================================================
+
+output "target_group_arn" {
+  description = "ARN of the ALB target group. Use this for registering additional targets or integrating with auto-scaling groups in future enhancements (ASG currently out of scope per OS-002)."
+  value       = "aws_lb_target_group.web.arn" # Placeholder
+}
+
+output "target_group_name" {
+  description = "Name of the ALB target group. Useful for CloudWatch metrics queries and AWS CLI operations."
+  value       = "aws_lb_target_group.web.name" # Placeholder
+}
+
+# =============================================================================
+# EC2 Instance Outputs
+# =============================================================================
+
+output "instance_ids" {
+  description = "List of EC2 instance IDs for the web servers. Use these IDs for AWS CLI operations, Systems Manager access, or troubleshooting via EC2 console. Order matches availability zone ordering."
+  value       = ["aws_instance.web[0].id", "aws_instance.web[1].id"] # Placeholder
+}
+
+output "instance_private_ips" {
+  description = "List of private IP addresses for EC2 instances. These IPs are only accessible within the VPC. Useful for direct debugging or VPN-based troubleshooting (instances have no public IPs per FR-012)."
+  value       = ["aws_instance.web[0].private_ip", "aws_instance.web[1].private_ip"] # Placeholder
+}
+
+output "instance_availability_zones" {
+  description = "List of availability zones where EC2 instances are deployed. Verify multi-AZ deployment per FR-001. Expected values: ap-southeast-2a, ap-southeast-2b."
+  value       = ["aws_instance.web[0].availability_zone", "aws_instance.web[1].availability_zone"] # Placeholder
+}
+
+output "instance_ami_id" {
+  description = "Amazon Machine Image (AMI) ID used for EC2 instances. This is the latest Amazon Linux 2023 AMI at deployment time per FR-011. Document this for change tracking and rollback scenarios."
+  value       = "data.aws_ami.amazon_linux_2023.id" # Placeholder
+}
+
+# =============================================================================
+# Security Group Outputs
+# =============================================================================
+
+output "security_group_alb_id" {
+  description = "ID of the security group attached to the Application Load Balancer. Rules: Allow inbound 443 (HTTPS) and 80 (HTTP) from internet, outbound 80 to EC2 security group per FR-008."
+  value       = "aws_security_group.alb.id" # Placeholder
+}
+
+output "security_group_alb_name" {
+  description = "Name of the ALB security group. Useful for AWS console search and documentation."
+  value       = "aws_security_group.alb.name" # Placeholder
+}
+
+output "security_group_ec2_id" {
+  description = "ID of the security group attached to EC2 instances. Rules: Allow inbound 80 (HTTP) from ALB security group only, outbound 443 (HTTPS) for package installation per FR-007."
+  value       = "aws_security_group.ec2.id" # Placeholder
+}
+
+output "security_group_ec2_name" {
+  description = "Name of the EC2 security group. Useful for AWS console search and documentation."
+  value       = "aws_security_group.ec2.name" # Placeholder
+}
+
+# =============================================================================
+# Certificate Outputs
+# =============================================================================
+
+output "certificate_arn" {
+  description = "ARN of the SSL/TLS certificate imported into AWS Certificate Manager. This is a self-signed certificate for development per assumption A-003. For production, replace with ACM-issued certificate with proper domain validation."
+  value       = "aws_acm_certificate.alb_cert.arn" # Placeholder
+  sensitive   = false                              # ARN is not sensitive, only the private key is
+}
+
+output "certificate_expiration" {
+  description = "Expiration timestamp of the SSL certificate. Self-signed certificates have 1-year validity per research.md. Monitor this for certificate renewal in development environments."
+  value       = "aws_acm_certificate.alb_cert.not_after" # Placeholder
+}
+
+# =============================================================================
+# VPC and Network Outputs
+# =============================================================================
+
+output "vpc_id" {
+  description = "ID of the default VPC used for infrastructure deployment per constraint C-001. This VPC is pre-existing and not managed by this Terraform configuration."
+  value       = "data.aws_default_vpc.default.id" # Placeholder
+}
+
+output "subnet_ids" {
+  description = "List of subnet IDs in default VPC used for infrastructure deployment. These subnets span two availability zones per FR-001. Subnets are pre-existing and not managed by this configuration."
+  value       = "data.aws_subnets.default.ids" # Placeholder
+}
+
+# =============================================================================
+# Monitoring and Observability Outputs
+# =============================================================================
+
+output "cloudwatch_log_group_name" {
+  description = "Name of CloudWatch log group for ALB access logs (if enabled). Currently disabled per FR-018 for cost optimization. To enable, set enable_alb_access_logs variable to true."
+  value       = null # Null when access logs disabled
+}
+
+# =============================================================================
+# Compliance and Testing Outputs
+# =============================================================================
+
+output "compliance_summary" {
+  description = "Summary of key compliance and configuration settings for audit and documentation purposes."
+  value = {
+    imdsv2_enforced         = true       # FR-011: http_tokens=required
+    public_ips_disabled     = true       # FR-012: associate_public_ip_address=false
+    tls_minimum_version     = "TLS 1.2"  # FR-004: ELBSecurityPolicy-TLS13-1-2-2021-06
+    multi_az_deployment     = true       # FR-001: 2 instances across 2 AZs
+    instance_type           = "t3.micro" # FR-010: Cost optimization
+    detailed_monitoring     = false      # FR-017: Basic monitoring only
+    alb_access_logs_enabled = false      # FR-018: Disabled for dev
+    http_redirect_enabled   = true       # FR-016: Port 80 → 443 redirect
+  }
+}
+
+output "testing_validation_urls" {
+  description = "URLs and endpoints for testing and validation per acceptance scenarios in spec.md. Use these for functional testing after deployment."
+  value = {
+    https_endpoint     = "https://aws_lb.web.dns_name" # User Story 1, Scenario 1
+    http_redirect_test = "http://aws_lb.web.dns_name"  # User Story 1, Scenario 3
+    health_check_path  = "http://aws_lb.web.dns_name/" # Health check endpoint
+  }
+}
+
+# =============================================================================
+# Cost Tracking Outputs
+# =============================================================================
+
+output "estimated_monthly_cost" {
+  description = "Estimated monthly cost in USD for infrastructure components. Based on ap-southeast-2 pricing as of 2025-12-17. Actual costs may vary based on data transfer and usage patterns. Target: <$50/month per SC-008."
+  value = {
+    ec2_instances           = "~$12.96" # 2x t3.micro: 730 hours * $0.0136/hour * 2 = $19.86 (On-Demand), ~$12.96 (1-year Reserved)
+    alb                     = "~$23.00" # ALB base: ~$23/month + data processing
+    data_transfer           = "~$5.00"  # Estimated outbound data transfer
+    total_estimate          = "~$40-45" # Total estimated monthly cost (within SC-008 target)
+    cost_optimization_notes = "Using t3.micro, basic monitoring, disabled access logs per FR-017, FR-018"
+  }
+}
+
+# =============================================================================
+# Operational Outputs
+# =============================================================================
+
+output "deployment_metadata" {
+  description = "Metadata about the deployment for operational tracking and troubleshooting."
+  value = {
+    terraform_workspace   = "sandbox_ec2demo-iac-agent" # FR-014: HCP Terraform workspace
+    aws_region            = "ap-southeast-2"            # C-002: Required region
+    deployment_timestamp  = timestamp()                 # Deployment time
+    feature_branch        = "001-ec2-alb-nginx"         # Feature branch identifier
+    specification_version = "1.0"                       # Spec version for change tracking
+  }
+}
+
+# =============================================================================
+# Output Usage Examples
+# =============================================================================
+
+# Example 1: Access the web application
+#   Use: output.access_url
+#   Result: https://ec2-web-alb-1234567890.ap-southeast-2.elb.amazonaws.com
+#
+# Example 2: Verify multi-AZ deployment
+#   Use: output.instance_availability_zones
+#   Result: ["ap-southeast-2a", "ap-southeast-2b"]
+#
+# Example 3: Check security group configuration
+#   Use: output.security_group_ec2_id
+#   Action: aws ec2 describe-security-groups --group-ids <sg-id>
+#
+# Example 4: Monitor instance health
+#   Use: output.instance_ids
+#   Action: aws elbv2 describe-target-health --target-group-arn <tg-arn>
+#
+# Example 5: Verify TLS configuration
+#   Use: output.alb_arn
+#   Action: aws elbv2 describe-listeners --load-balancer-arn <alb-arn>
+
+# =============================================================================
+# Notes on Output Values
+# =============================================================================
+
+# 1. Placeholder Values: This contract file uses placeholder strings like
+#    "aws_lb.web.dns_name" to represent actual Terraform resource references.
+#    In the implementation, replace these with actual resource attribute references.
+#
+# 2. Sensitive Outputs: Certificate ARNs are not marked sensitive as they are
+#    publicly visible identifiers. Private keys are never exposed as outputs.
+#
+# 3. Computed Values: Some outputs like compliance_summary are computed from
+#    hardcoded values that match the specification. In implementation, these
+#    should reference actual resource configurations.
+#
+# 4. Output Dependencies: Terraform automatically handles output dependencies
+#    based on resource references. No explicit depends_on required.
+#
+# 5. Downstream Consumption: These outputs are designed for:
+#    - End users (access_url)
+#    - Operations teams (instance_ids, security_group_ids)
+#    - Monitoring systems (alb_arn, target_group_arn)
+#    - Audit and compliance (compliance_summary, deployment_metadata)

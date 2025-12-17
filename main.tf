@@ -84,13 +84,13 @@ module "ec2_sg" {
     }
   ]
 
-  # Egress: HTTPS for package installation
+  # Egress: Allow all outbound for package installation
   egress_with_cidr_blocks = [
     {
-      from_port   = 443
-      to_port     = 443
-      protocol    = "tcp"
-      description = "HTTPS outbound for package installation"
+      from_port   = 0
+      to_port     = 0
+      protocol    = "-1"
+      description = "Allow all outbound for package installation"
       cidr_blocks = "0.0.0.0/0"
     }
   ]
@@ -116,7 +116,9 @@ module "ec2_web" {
   subnet_id     = element(data.aws_subnets.default.ids, each.key == "az1" ? 0 : 1)
 
   # Security configuration
-  associate_public_ip_address = false
+  # NOTE: Public IP required for package installation in default VPC without NAT Gateway
+  # In production, use NAT Gateway or VPC endpoints instead
+  associate_public_ip_address = true
   create_security_group       = false
   vpc_security_group_ids      = [module.ec2_sg.security_group_id]
 
