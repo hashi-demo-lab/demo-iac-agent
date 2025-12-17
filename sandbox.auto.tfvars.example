@@ -1,0 +1,50 @@
+# Example Terraform Variables for Sandbox Environment
+# EC2 Web Server Infrastructure with ALB
+# Feature Branch: 001-ec2-alb-nginx
+
+# =============================================================================
+# Required Variables
+# =============================================================================
+
+# AWS region for infrastructure deployment
+aws_region = "ap-southeast-2"
+
+# Environment name (dev, staging, prod)
+environment = "dev"
+
+# =============================================================================
+# Optional Variables - Uncomment and modify as needed
+# =============================================================================
+
+# EC2 Instance Configuration
+# instance_type = "t3.micro"
+# instance_count = 2
+# enable_detailed_monitoring = false
+
+# Network Configuration
+# availability_zones = ["ap-southeast-2a", "ap-southeast-2b"]
+
+# Load Balancer Configuration
+# alb_internal = false
+# alb_ssl_policy = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+# enable_alb_access_logs = false
+# enable_deletion_protection = false
+
+# Health Check Configuration
+# health_check_path = "/"
+# health_check_interval = 30
+# health_check_timeout = 5
+# health_check_healthy_threshold = 2
+# health_check_unhealthy_threshold = 2
+# deregistration_delay = 30
+
+# Tagging Configuration
+# common_tags = {
+#   Owner = "platform-team"
+#   CostCenter = "engineering"
+# }
+# project_name = "ec2-web"
+
+# Certificate Configuration
+# certificate_common_name = "alb.example.com"
+# certificate_validity_hours = 8760
